@@ -1,0 +1,11 @@
+# Ruff = a very fast Python linter. Run it with:  ruff check .
+line-length = 120
+target-version = "py312"
+
+[lint]
+# E/W = style errors, F = real bugs (unused imports/variables, undefined names), I = import order
+select = ["E", "W", "F", "I"]
+ignore = ["E501"]  # long lines are fine
+
+[lint.per-file-ignores]
+"tests/*" = ["E402"]
