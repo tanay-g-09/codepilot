@@ -9,6 +9,8 @@ import type {
   HealthScore,
   TokenResponse,
   User,
+  PullRequestResponse,
+  PRDiff,
 } from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -82,6 +84,26 @@ export const reposApi = {
     request(`/repos/${repoId}/health`, {}, token),
 };
 
+// ── Pull requests ─────────────────────────────────────────────────────────────
+
+export const prsApi = {
+  list: (token: string, repoId: string, opts: { state?: string; limit?: number } = {}): Promise<PullRequestResponse[]> => {
+    const q = new URLSearchParams();
+    if (opts.state && opts.state !== "all") q.set("state", opts.state);
+    q.set("limit", String(opts.limit ?? 100));
+    return request(`/repos/${repoId}/prs?${q}`, {}, token);
+  },
+
+  get: (token: string, repoId: string, prNumber: string | number): Promise<PullRequestResponse> =>
+    request(`/repos/${repoId}/prs/${prNumber}`, {}, token),
+
+  diff: (token: string, repoId: string, prNumber: string | number): Promise<PRDiff> =>
+    request(`/repos/${repoId}/prs/${prNumber}/diff`, {}, token),
+
+  sync: (token: string, repoId: string): Promise<{ synced_count: number; total_fetched: number }> =>
+    request(`/repos/${repoId}/prs/sync`, { method: "POST" }, token),
+};
+
 // ── Analyses ──────────────────────────────────────────────────────────────────
 
 export const analysesApi = {
@@ -128,5 +150,14 @@ export const insightsApi = {
   trends: (token: string, repoId: string): Promise<TrendPoint[]> =>
     request(`/repos/${repoId}/insights/trends`, {}, token),
 };
+
+/** The signed-in user's JWT (empty string when signed out / during server rendering). */
+export function getToken(): string {
+  try {
+    return typeof window !== "undefined" ? localStorage.getItem("access_token") ?? "" : "";
+  } catch {
+    return "";
+  }
+}
 
 export { APIError };

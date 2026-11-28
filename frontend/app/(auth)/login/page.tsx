@@ -1,68 +1,82 @@
-import { Github, Zap, Shield, BarChart3 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Github, Lock } from "lucide-react";
+import { Logo } from "@/components/layout/Sidebar";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
+// Unchanged: the existing GitHub OAuth flow.
 const GITHUB_OAUTH_URL = `https://github.com/login/oauth/authorize?client_id=${process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID}&scope=repo%20read:user`;
 
-const features = [
-  {
-    icon: Zap,
-    title: "Instant PR Analysis",
-    description: "Every pull request analyzed automatically within 60 seconds of opening.",
-  },
-  {
-    icon: Shield,
-    title: "Security Scanning",
-    description: "Detect hardcoded secrets, vulnerabilities, and risky patterns before merge.",
-  },
-  {
-    icon: BarChart3,
-    title: "Engineering Insights",
-    description: "Track repository health, PR frequency, and team metrics over time.",
-  },
-];
+const highlights = ["AI-powered code analysis", "Security & quality checks", "Actionable PR feedback"];
 
 export default function LoginPage() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 px-4">
-      {/* Logo */}
-      <div className="flex items-center gap-2 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-          <Zap className="w-5 h-5 text-white" />
+    <main className="min-h-screen bg-bg">
+      <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
+        <header className="flex items-center justify-between py-6">
+          <Logo className="text-ink" />
+          <ThemeToggle />
+        </header>
+
+        <div className="grid flex-1 items-center gap-12 pb-16 lg:grid-cols-2 lg:gap-8">
+          <section>
+            <h1 className="text-4xl font-bold leading-[1.1] sm:text-5xl">
+              AI code reviews for your GitHub pull requests.
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
+              Catch bugs, security issues and code smells before they reach production.
+            </p>
+
+            <ul className="mt-8 space-y-3">
+              {highlights.map((h) => (
+                <li key={h} className="flex items-center gap-3 text-[15px]">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-fg"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                  {h}
+                </li>
+              ))}
+            </ul>
+
+            <a
+              href={GITHUB_OAUTH_URL}
+              className="mt-10 inline-flex h-12 items-center gap-3 rounded-lg bg-primary px-8 text-[15px] font-semibold text-primary-fg shadow-card transition-colors hover:bg-primary-hover"
+            >
+              <Github className="h-5 w-5" aria-hidden />
+              Sign in with GitHub
+            </a>
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-muted"><Lock className="h-3 w-3" aria-hidden />Secure GitHub OAuth sign-in</p>
+          </section>
+
+          <HeroIllustration />
         </div>
-        <span className="text-2xl font-bold text-gray-900">CodePilot AI</span>
-      </div>
-
-      {/* Hero */}
-      <div className="text-center mb-10 max-w-lg">
-        <h1 className="text-4xl font-bold text-gray-900 mb-4">
-          AI-powered code review
-          <span className="text-indigo-600"> for your team</span>
-        </h1>
-        <p className="text-lg text-gray-600">
-          Connect your GitHub repositories and get instant, intelligent PR analysis powered by Gemini AI.
-        </p>
-      </div>
-
-      {/* Sign in button */}
-      <a
-        href={GITHUB_OAUTH_URL}
-        className="btn-primary text-base px-6 py-3 mb-12 shadow-md hover:shadow-lg transition-shadow"
-      >
-        <Github className="w-5 h-5" />
-        Sign in with GitHub
-      </a>
-
-      {/* Features */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-2xl w-full">
-        {features.map(({ icon: Icon, title, description }) => (
-          <div key={title} className="card p-5 text-center">
-            <div className="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center mx-auto mb-3">
-              <Icon className="w-5 h-5 text-indigo-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-1">{title}</h3>
-            <p className="text-sm text-gray-500">{description}</p>
-          </div>
-        ))}
       </div>
     </main>
+  );
+}
+
+/** Decorative product preview, built in markup so it follows the theme. Hidden from assistive tech. */
+function HeroIllustration() {
+  const bar = (w: string, tone: string) => <div className={`h-2 rounded-full ${tone}`} style={{ width: w }} />;
+  return (
+    <div aria-hidden className="relative mx-auto hidden h-[380px] w-full max-w-lg sm:block">
+      <div className="absolute inset-x-6 top-6 h-64 rounded-full bg-primary-soft blur-3xl" />
+      <div className="absolute left-0 top-10 w-[78%] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+        <div className="flex items-center gap-1.5 bg-sidebar px-3 py-2">
+          <span className="h-2 w-2 rounded-full bg-red-400" /><span className="h-2 w-2 rounded-full bg-yellow-400" /><span className="h-2 w-2 rounded-full bg-green-400" />
+        </div>
+        <div className="space-y-3 p-4">
+          {bar("55%", "bg-subtle")}
+          <div className="space-y-2 rounded-md bg-diff-add p-2">{bar("80%", "bg-primary/40")}{bar("45%", "bg-primary/40")}</div>
+          {bar("65%", "bg-subtle")}
+          <div className="space-y-2 rounded-md bg-diff-rem p-2">{bar("70%", "bg-danger/40")}{bar("35%", "bg-danger/40")}</div>
+          {bar("50%", "bg-subtle")}
+        </div>
+      </div>
+      <div className="absolute right-4 top-0 flex items-center gap-1.5 rounded-lg bg-sidebar px-3 py-1.5 text-xs font-medium text-sidebar-active shadow-pop">
+        <span className="text-primary">✦</span> AI Review <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+      </div>
+      <div className="absolute bottom-6 right-0 w-52 space-y-3 rounded-xl border border-line bg-surface p-4 text-sm shadow-pop">
+        <p className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-danger text-white"><AlertTriangle className="h-3 w-3" /></span>2 issues found</p>
+        <p className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-warn text-white"><AlertTriangle className="h-3 w-3" /></span>3 suggestions</p>
+        <p className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-success text-white"><Check className="h-3 w-3" /></span>Looks good</p>
+      </div>
+    </div>
   );
 }

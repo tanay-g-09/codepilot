@@ -15,7 +15,7 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
 
   if (!latest) {
     return (
-      <div className="card p-5 text-center text-gray-400 text-sm">
+      <div className="rounded-xl border border-line bg-surface p-5 text-center text-sm text-muted shadow-card">
         No health data yet. Analysis required.
       </div>
     );
@@ -23,7 +23,7 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
 
   const delta = previous ? latest.overall_score - previous.overall_score : 0;
   const TrendIcon = delta > 1 ? TrendingUp : delta < -1 ? TrendingDown : Minus;
-  const trendColor = delta > 1 ? "text-green-500" : delta < -1 ? "text-red-500" : "text-gray-400";
+  const trendColor = delta > 1 ? "text-success" : delta < -1 ? "text-danger" : "text-muted";
 
   const chartData = [...scores]
     .reverse()
@@ -31,10 +31,10 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
 
   const scoreColor =
     latest.overall_score >= 75
-      ? "text-green-600"
+      ? "text-success"
       : latest.overall_score >= 50
-      ? "text-yellow-600"
-      : "text-red-600";
+      ? "text-warn"
+      : "text-danger";
 
   const metrics = [
     { label: "PR Frequency", value: latest.pr_frequency?.toFixed(1), unit: "/wk" },
@@ -43,15 +43,15 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
   ];
 
   return (
-    <div className="card p-5">
+    <div className="rounded-xl border border-line bg-surface p-5 shadow-card">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <p className="text-sm text-gray-500 font-medium">Health Score</p>
+          <p className="text-sm font-medium text-muted">Health Score</p>
           <div className="flex items-end gap-2 mt-1">
             <span className={cn("text-4xl font-bold", scoreColor)}>
               {Math.round(latest.overall_score)}
             </span>
-            <span className="text-gray-400 text-sm mb-1">/ 100</span>
+            <span className="mb-1 text-sm text-muted">/ 100</span>
             <span className={cn("flex items-center gap-0.5 text-sm font-medium mb-1", trendColor)}>
               <TrendIcon className="w-4 h-4" />
               {Math.abs(delta).toFixed(1)}
@@ -67,12 +67,12 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
                 <Line
                   type="monotone"
                   dataKey="score"
-                  stroke="#6366f1"
+                  stroke="rgb(var(--primary))"
                   strokeWidth={2}
                   dot={false}
                 />
                 <Tooltip
-                  contentStyle={{ fontSize: 11 }}
+                  contentStyle={{ fontSize: 11, background: "rgb(var(--surface))", border: "1px solid rgb(var(--line))", borderRadius: 8 }}
                   formatter={(v: number) => [`${v}`, "Score"]}
                 />
               </LineChart>
@@ -85,10 +85,10 @@ export function HealthScoreCard({ scores }: HealthScoreCardProps) {
       <div className="flex gap-3 flex-wrap">
         {metrics.map(({ label, value, unit }) => (
           <div key={label} className="text-center">
-            <p className="text-xs text-gray-400">{label}</p>
-            <p className="text-sm font-semibold text-gray-700">
+            <p className="text-xs text-muted">{label}</p>
+            <p className="text-sm font-semibold text-ink">
               {value ?? "—"}
-              {value ? <span className="text-gray-400 font-normal">{unit}</span> : null}
+              {value ? <span className="font-normal text-muted">{unit}</span> : null}
             </p>
           </div>
         ))}

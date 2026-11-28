@@ -63,8 +63,9 @@ def test_removed_lines_count():
 def test_new_file_detected():
     files = parse_diff(NEW_FILE_DIFF)
     assert len(files) == 1
-    # File path is correctly captured
     assert files[0].file_path == "app/new_module.py"
+    assert files[0].change_type == "added"
+    assert files[0].old_path is None
     assert files[0].language == "python"
 
 
@@ -72,6 +73,7 @@ def test_deleted_file_detected():
     files = parse_diff(DELETED_FILE_DIFF)
     assert len(files) == 1
     assert files[0].change_type == "deleted"
+    assert files[0].file_path == "app/old.py"
 
 
 def test_empty_diff_returns_empty_list():
@@ -101,3 +103,60 @@ def test_truncate_diff_hits_limit():
 def test_language_inference():
     files = parse_diff(SAMPLE_DIFF)
     assert files[0].language == "python"
+
+
+def test_removed_sql_comment_is_content_not_a_header():
+    diff = (
+        "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n"
+        "@@ -1,2 +1,1 @@\n--- old comment\n select 1;\n"
+    )
+    files = parse_diff(diff)
+    assert len(files) == 1
+    assert files[0].file_path == "q.sql"
+    assert [ln.content for ln in files[0].removed_lines] == ["-- old comment"]
+
+
+def test_pure_rename_and_binary_files_are_reported():
+    diff = (
+        "diff --git a/old.py b/new.py\nsimilarity index 100%\nrename from old.py\nrename to new.py\n"
+        "diff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n"
+    )
+    files = parse_diff(diff)
+    assert [(f.file_path, f.change_type) for f in files] == [("new.py", "renamed"), ("logo.png", "modified")]
+    assert files[0].old_path == "old.py"
+
+
+def test_multiple_hunks_and_no_newline_marker():
+    diff = (
+        "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n"
+        "@@ -1,2 +1,2 @@\n-x\n+y\n z\n\\ No newline at end of file\n"
+        "@@ -10 +10,2 @@\n w\n+extra\n"
+    )
+    f = parse_diff(diff)[0]
+    assert len(f.hunks) == 2
+    assert f.hunks[1].old_start == 10 and f.hunks[1].new_lines_count == 2
+    assert len(f.added_lines) == 2 and len(f.removed_lines) == 1
+
+
+# ── diff_to_view (what the PR review screen receives) ─────────────────────────
+
+def test_diff_view_numbers_both_sides_and_counts():
+    from app.services.analyzer.diff_view import diff_to_view
+
+    view = diff_to_view(parse_diff(SAMPLE_DIFF))
+    f = view["files"][0]
+    assert (f["path"], f["status"], f["additions"], f["deletions"]) == ("app/service.py", "modified", 4, 1)
+    lines = f["hunks"][0]["lines"]
+    assert lines[0] == {"type": "context", "old_line": 1, "new_line": 1, "content": "import os"}
+    assert lines[1]["type"] == "added" and lines[1]["old_line"] is None and lines[1]["new_line"] == 2
+    removed = next(ln for ln in lines if ln["type"] == "removed")
+    assert removed["old_line"] == 4 and removed["new_line"] is None
+    assert view["truncated"] is False
+
+
+def test_diff_view_truncates_big_diffs():
+    from app.services.analyzer.diff_view import diff_to_view
+
+    view = diff_to_view(parse_diff(SAMPLE_DIFF), max_lines=3)
+    assert view["truncated"] is True
+    assert sum(len(h["lines"]) for h in view["files"][0]["hunks"]) == 3

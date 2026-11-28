@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, AlertCircle } from "lucide-react";
 import { authApi } from "@/lib/api";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 
 function CallbackContent() {
   const router = useRouter();
@@ -42,24 +44,22 @@ function CallbackContent() {
 
   if (error) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="card p-8 max-w-sm w-full text-center">
-          <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
-          <h2 className="font-semibold text-gray-900 mb-2">Authentication failed</h2>
-          <p className="text-sm text-gray-500 mb-4">{error}</p>
-          <a href="/login" className="btn-primary justify-center">
-            Try again
-          </a>
-        </div>
+      <main className="flex min-h-screen items-center justify-center bg-bg px-4">
+        <Card role="alert" className="w-full max-w-sm p-8 text-center">
+          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-danger" />
+          <h2 className="mb-2 text-base font-semibold">Authentication failed</h2>
+          <p className="mb-5 text-sm text-muted">{error}</p>
+          <a href="/login"><Button className="w-full">Try again</Button></a>
+        </Card>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center">
+    <main className="flex min-h-screen items-center justify-center bg-bg">
       <div className="text-center">
-        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto mb-3" />
-        <p className="text-gray-500 text-sm">Signing you in via GitHub…</p>
+        <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted">Signing you in via GitHub…</p>
       </div>
     </main>
   );
@@ -70,8 +70,8 @@ export default function GitHubCallbackPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+        <main className="flex min-h-screen items-center justify-center bg-bg">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </main>
       }
     >

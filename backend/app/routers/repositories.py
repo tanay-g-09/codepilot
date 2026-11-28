@@ -38,6 +38,7 @@ class RepositoryResponse(BaseModel):
     language: str | None
     is_private: bool
     webhook_active: bool
+    last_synced_at: str | None = None
 
 
 class HealthScoreResponse(BaseModel):
@@ -220,4 +221,5 @@ def _repo_to_response(r: Repository) -> RepositoryResponse:
         language=r.language,
         is_private=r.is_private,
         webhook_active=r.webhook_active,
+        last_synced_at=r.last_synced_at.isoformat() if r.last_synced_at else None,
     )

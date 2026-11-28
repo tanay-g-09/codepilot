@@ -133,17 +133,16 @@ Open http://localhost:3000 → **Sign in with GitHub**. ✅
 
 ## Step 7 — Use it
 
-1. After signing in, type one of **your own** repositories as `your-username/repo-name` and click **Connect repo**.
-2. Click the repository → **Sync from GitHub** to import its pull requests.
-   (No PRs yet? Make a branch, change a file, and open a pull request on GitHub first.)
-3. Click a pull request → **Analyze this PR**. After ~10–60 seconds you get a risk score, findings
-   and (if you set a Gemini key) an AI review.
+1. After signing in, click **Connect Repository** (top right) and type one of **your own** repositories as `your-username/repo-name`.
+2. On **Pull Requests**, click **Sync** to import its pull requests from GitHub.
+3. Click a pull request. If it has no analysis yet, click **Analyze this PR** (or **Re-run Analysis**). After ~10–60 seconds you get a risk score, findings
+   grouped as Blocking / Warning / Suggestion, the changed files with a diff viewer, and (if you set a Gemini key) an AI review.
 4. Open **Insights** in the sidebar to see weekly stats and the health trend.
 
 ### Why not fully automatic?
 
 GitHub can only send "a PR was opened" notifications (webhooks) to a **public** address, and
-`localhost` isn't public. Locally, use the **Analyze this PR** button. Automatic analysis starts
+`localhost` isn't public. Locally, use **Sync** and then **Analyze this PR** / **Re-run Analysis**. Automatic analysis starts
 working once the backend is deployed (or exposed with a tunnel like [ngrok](https://ngrok.com)
 with `APP_URL` set to the public address in `backend/.env`).
 
@@ -154,7 +153,7 @@ with `APP_URL` set to the public address in `backend/.env`).
 ```bash
 cd backend
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-pytest                              # 48 tests; the 3 database tests are skipped by default
+pytest                              # 53 tests; the 3 database tests are skipped by default
 ```
 
 To also run the database pipeline tests, point them at a **throw-away** database (they create

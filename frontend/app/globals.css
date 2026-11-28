@@ -1,35 +1,77 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens — "Option B": forest green on warm off-white, charcoal in dark mode. */
 @layer base {
   :root {
-    --radius: 0.5rem;
+    --bg: 247 247 245;          /* #F7F7F5 */
+    --surface: 255 255 255;     /* #FFFFFF */
+    --subtle: 241 241 237;
+    --ink: 26 26 24;            /* #1A1A18 */
+    --muted: 107 107 102;       /* #6B6B66 */
+    --line: 220 220 214;        /* #DCDCD6 */
+    --primary: 47 122 79;       /* #2F7A4F */
+    --primary-hover: 38 101 65;
+    --primary-soft: 228 240 232;/* #E4F0E8 */
+    --primary-fg: 255 255 255;
+    --sidebar: 24 64 44;
+    --sidebar-ink: 214 232 221;
+    --sidebar-active: 255 255 255;
+    --success: 47 122 79;  --success-soft: 228 240 232;
+    --warn: 138 99 15;     --warn-soft: 250 240 212;
+    --danger: 176 58 58;   --danger-soft: 250 232 232;
+    --diff-add-bg: 226 244 232;
+    --diff-rem-bg: 251 230 230;
+    --shadow: 26 26 24;
+    color-scheme: light;
   }
 
-  * {
-    @apply border-gray-200;
+  .dark {
+    --bg: 20 20 18;
+    --surface: 28 28 25;
+    --subtle: 36 36 32;
+    --ink: 236 236 232;
+    --muted: 154 154 146;
+    --line: 58 58 53;
+    --primary: 95 185 127;
+    --primary-hover: 120 200 148;
+    --primary-soft: 28 43 33;
+    --primary-fg: 14 26 19;
+    --sidebar: 24 24 21;
+    --sidebar-ink: 176 176 168;
+    --sidebar-active: 236 236 232;
+    --success: 95 185 127; --success-soft: 28 43 33;
+    --warn: 226 186 92;    --warn-soft: 48 40 20;
+    --danger: 232 124 124; --danger-soft: 52 28 28;
+    --diff-add-bg: 22 46 32;
+    --diff-rem-bg: 56 28 28;
+    --shadow: 0 0 0;
+    color-scheme: dark;
   }
 
-  body {
-    @apply bg-gray-50 text-gray-900;
-  }
+  * { @apply border-line; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-bg text-ink font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
+  h1, h2, h3 { @apply font-mono tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-bg; }
+  ::selection { background: rgb(var(--primary) / 0.25); }
 }
 
-@layer components {
-  .card {
-    @apply bg-white rounded-xl border border-gray-200 shadow-sm;
+@layer utilities {
+  /* Skeleton shimmer */
+  .skeleton { @apply relative overflow-hidden rounded-md bg-subtle; }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.6), transparent);
+    animation: shimmer 1.4s infinite;
   }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+}
 
-  .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border;
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-gray-700 text-sm font-medium border border-gray-300 hover:bg-gray-50 transition-colors;
-  }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

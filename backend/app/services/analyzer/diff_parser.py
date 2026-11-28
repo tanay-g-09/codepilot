@@ -4,6 +4,7 @@ Converts a raw git diff string into structured FileDiff objects
 that the rule engine and static analysis runner can work with.
 """
 
+import re
 from dataclasses import dataclass, field
 
 
@@ -75,73 +76,93 @@ def _infer_language(path: str) -> str | None:
     return _EXT_TO_LANG.get(ext)
 
 
+def _strip_prefix(path: str, prefix: str) -> str:
+    return path[len(prefix):] if path.startswith(prefix) else path
+
+
 def parse_diff(raw_diff: str) -> list[FileDiff]:
     """
     Parse a unified diff string into a list of FileDiff objects.
-    Handles added, modified, deleted, and renamed files.
+
+    A FileDiff is created as soon as a `diff --git` header is seen, so binary files and
+    pure renames (which have no ---/+++ lines) are still reported. The extended header
+    lines (`new file mode`, `deleted file mode`, `rename from/to`) and the ---/+++ lines
+    then refine its change_type.
+
+    ---/+++ lines are only treated as headers BEFORE the first hunk of a file; inside a
+    hunk, a removed line such as `-- comment` (which looks like `--- comment`) is content.
     """
     files: list[FileDiff] = []
     current_file: FileDiff | None = None
     current_hunk: DiffHunk | None = None
     new_line_num = 0
 
+    def flush_hunk() -> None:
+        nonlocal current_hunk
+        if current_hunk is not None and current_file is not None:
+            current_file.hunks.append(current_hunk)
+        current_hunk = None
+
     for line in raw_diff.splitlines():
         # ── New file header ───────────────────────────────────────────────────
         if line.startswith("diff --git "):
-            if current_file:
-                if current_hunk:
-                    current_file.hunks.append(current_hunk)
-                files.append(current_file)
-            current_file = None
-            current_hunk = None
-            continue
-
-        if line.startswith("--- "):
-            old_path = line[4:].strip()
-            old_path = old_path[2:] if old_path.startswith("a/") else old_path
-            if current_file:
-                current_file.old_path = None if old_path == "/dev/null" else old_path
-            continue
-
-        if line.startswith("+++ "):
-            new_path = line[4:].strip()
-            new_path = new_path[2:] if new_path.startswith("b/") else new_path
-
-            if new_path == "/dev/null":
-                # File deleted
-                change_type = "deleted"
-                file_path = current_file.old_path if current_file else "unknown"
-            elif current_file and current_file.old_path and current_file.old_path != new_path:
-                change_type = "renamed"
-                file_path = new_path
-            elif current_file and current_file.old_path is None:
-                change_type = "added"
-                file_path = new_path
-            else:
-                change_type = "modified"
-                file_path = new_path
-
+            flush_hunk()
+            rest = line[len("diff --git "):]
+            old_path, new_path = rest, rest
+            if rest.startswith("a/") and " b/" in rest:
+                old_part, new_part = rest[2:].split(" b/", 1)
+                old_path, new_path = old_part, new_part
             current_file = FileDiff(
-                file_path=file_path,
-                old_path=current_file.old_path if current_file else None,
-                change_type=change_type,
-                language=_infer_language(file_path),
+                file_path=new_path,
+                old_path=old_path,
+                change_type="modified",
+                language=_infer_language(new_path),
             )
+            files.append(current_file)
             continue
 
+        if current_file is None:
+            continue
+
+        # ── Header section (before the first @@ of this file) ─────────────────
+        if current_hunk is None and not line.startswith("@@ "):
+            if line.startswith("new file mode"):
+                current_file.change_type = "added"
+                current_file.old_path = None
+            elif line.startswith("deleted file mode"):
+                current_file.change_type = "deleted"
+            elif line.startswith("rename from "):
+                current_file.change_type = "renamed"
+                current_file.old_path = line[len("rename from "):]
+            elif line.startswith("rename to "):
+                current_file.change_type = "renamed"
+                current_file.file_path = line[len("rename to "):]
+                current_file.language = _infer_language(current_file.file_path)
+            elif line.startswith("--- "):
+                old = _strip_prefix(line[4:].strip(), "a/")
+                if old == "/dev/null":
+                    current_file.change_type = "added"
+                    current_file.old_path = None
+            elif line.startswith("+++ "):
+                new = _strip_prefix(line[4:].strip(), "b/")
+                if new == "/dev/null":
+                    current_file.change_type = "deleted"
+                    current_file.file_path = current_file.old_path or current_file.file_path
+                else:
+                    current_file.file_path = new
+                    current_file.language = _infer_language(new)
+            continue
+
+        # ── Hunk header: @@ -old_start,old_count +new_start,new_count @@ ──────
         if line.startswith("@@ "):
-            # Hunk header: @@ -old_start,old_count +new_start,new_count @@
-            if current_hunk and current_file:
-                current_file.hunks.append(current_hunk)
-            parts = line.split(" ")
-            new_info = parts[2].lstrip("+")
-            new_parts = new_info.split(",")
-            new_start = int(new_parts[0])
-            new_count = int(new_parts[1]) if len(new_parts) > 1 else 1
-            old_info = parts[1].lstrip("-")
-            old_parts = old_info.split(",")
-            old_start = int(old_parts[0])
-            old_count = int(old_parts[1]) if len(old_parts) > 1 else 1
+            flush_hunk()
+            match = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+            if not match:
+                continue
+            old_start = int(match.group(1))
+            old_count = int(match.group(2)) if match.group(2) is not None else 1
+            new_start = int(match.group(3))
+            new_count = int(match.group(4)) if match.group(4) is not None else 1
             new_line_num = new_start
             current_hunk = DiffHunk(
                 old_start=old_start,
@@ -151,33 +172,20 @@ def parse_diff(raw_diff: str) -> list[FileDiff]:
             )
             continue
 
-        if current_hunk is None:
+        # ── Hunk body ─────────────────────────────────────────────────────────
+        if line.startswith("\\"):  # "\ No newline at end of file"
             continue
-
-        if line.startswith("+") and not line.startswith("+++"):
-            current_hunk.lines.append(
-                DiffLine(line_number=new_line_num, content=line[1:], line_type="added")
-            )
+        if line.startswith("+"):
+            current_hunk.lines.append(DiffLine(line_number=new_line_num, content=line[1:], line_type="added"))
             new_line_num += 1
-
-        elif line.startswith("-") and not line.startswith("---"):
-            current_hunk.lines.append(
-                DiffLine(line_number=None, content=line[1:], line_type="removed")
-            )
-
+        elif line.startswith("-"):
+            current_hunk.lines.append(DiffLine(line_number=None, content=line[1:], line_type="removed"))
         else:
-            # Context line
-            current_hunk.lines.append(
-                DiffLine(line_number=new_line_num, content=line[1:] if line.startswith(" ") else line, line_type="context")
-            )
+            content = line[1:] if line.startswith(" ") else line
+            current_hunk.lines.append(DiffLine(line_number=new_line_num, content=content, line_type="context"))
             new_line_num += 1
 
-    # Flush last file/hunk
-    if current_file:
-        if current_hunk:
-            current_file.hunks.append(current_hunk)
-        files.append(current_file)
-
+    flush_hunk()
     return files
 
 

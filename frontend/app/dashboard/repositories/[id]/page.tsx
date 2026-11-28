@@ -1,183 +1,98 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { use } from "react";
-import { ArrowLeft, RefreshCw, Loader2, GitPullRequest } from "lucide-react";
-import type { Repository, HealthScore } from "@/types";
-import { reposApi } from "@/lib/api";
+import { use, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, GitPullRequest, RefreshCw } from "lucide-react";
+import type { HealthScore, PullRequestResponse, Repository } from "@/types";
+import { getToken, prsApi, reposApi } from "@/lib/api";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { HealthScoreCard } from "@/components/repo/HealthScoreCard";
-import { PRCard } from "@/components/pr/PRCard";
+import { PRTable, PRTableSkeleton } from "@/components/pr/PRTable";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState, ErrorState } from "@/components/ui/Feedback";
+import { Tabs } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/Toast";
 
-// Extended PR type with latest_analysis summary
-export interface LatestAnalysisSummary {
-  id: string;
-  status: string;
-  risk_score: number | null;
-  ai_risk_level: string | null;
-  analyzed_at: string | null;
-}
+type StateFilter = "all" | "open" | "merged" | "closed";
 
-export interface PullRequestResponse {
-  id: string;
-  github_pr_number: number;
-  title: string;
-  author_login: string;
-  state: "open" | "closed" | "merged";
-  base_branch: string;
-  head_branch: string;
-  additions: number;
-  deletions: number;
-  changed_files: number;
-  github_url: string;
-  pr_created_at: string;
-  pr_merged_at: string | null;
-  latest_analysis: LatestAnalysisSummary | null;
-}
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-
-export default function RepositoryDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function RepositoryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") ?? "" : "";
-
+  const toast = useToast();
   const [repo, setRepo] = useState<Repository | null>(null);
-  const [prs, setPRs] = useState<PullRequestResponse[]>([]);
-  const [healthScores, setHealthScores] = useState<HealthScore[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [prs, setPRs] = useState<PullRequestResponse[] | null>(null);
+  const [health, setHealth] = useState<HealthScore[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [stateFilter, setStateFilter] = useState<"all" | "open" | "merged" | "closed">("all");
+  const [filter, setFilter] = useState<StateFilter>("all");
 
-  useEffect(() => {
-    if (!token || !id) return;
+  const loadPRs = useCallback(async (state: StateFilter) => {
+    setPRs(await prsApi.list(getToken(), id, { state }));
+  }, [id]);
 
-    async function load() {
-      try {
-        const [repoData, healthData] = await Promise.all([
-          reposApi.get(token, id),
-          reposApi.getHealth(token, id),
-        ]);
-        setRepo(repoData);
-        setHealthScores(healthData);
-        await fetchPRs(stateFilter);
-      } finally {
-        setLoading(false);
-      }
+  const load = useCallback(async () => {
+    setError(null);
+    const token = getToken();
+    try {
+      const [r, h] = await Promise.all([reposApi.get(token, id), reposApi.getHealth(token, id)]);
+      setRepo(r);
+      setHealth(h);
+      await loadPRs("all");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load repository.");
     }
-    load();
-    // Intentionally runs only when the repository (or token) changes — the PR filter
-    // has its own handler (handleFilterChange) that fetches again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, token]);
+  }, [id, loadPRs]);
 
-  async function fetchPRs(state: string) {
-    const url = `${API_BASE}/repos/${id}/prs${state !== "all" ? `?state=${state}` : ""}`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data: PullRequestResponse[] = await res.json();
-    setPRs(data);
+  useEffect(() => { load(); }, [load]);
+
+  async function changeFilter(next: StateFilter) {
+    setFilter(next);
+    setPRs(null);
+    try { await loadPRs(next); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to load pull requests."); setPRs([]); }
   }
 
-  async function handleSync() {
+  async function sync() {
     setSyncing(true);
     try {
-      await fetch(`${API_BASE}/repos/${id}/prs/sync`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      await fetchPRs(stateFilter);
-    } finally {
-      setSyncing(false);
-    }
+      const r = await prsApi.sync(getToken(), id);
+      toast.success(`Synced — ${r.synced_count} new pull request${r.synced_count === 1 ? "" : "s"}.`);
+      await loadPRs(filter);
+      setRepo(await reposApi.get(getToken(), id));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Sync failed.");
+    } finally { setSyncing(false); }
   }
-
-  async function handleFilterChange(state: typeof stateFilter) {
-    setStateFilter(state);
-    await fetchPRs(state);
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
-      </div>
-    );
-  }
-
-  const filterTabs: Array<{ key: typeof stateFilter; label: string }> = [
-    { key: "all", label: "All" },
-    { key: "open", label: "Open" },
-    { key: "merged", label: "Merged" },
-    { key: "closed", label: "Closed" },
-  ];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      {/* Back + header */}
-      <div className="flex items-center gap-3 mb-6">
-        <a href="/dashboard" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </a>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">{repo?.full_name}</h1>
-          {repo?.description && (
-            <p className="text-sm text-gray-500">{repo.description}</p>
-          )}
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        back={<Link href="/dashboard/repositories" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />Back to Repositories</Link>}
+        title={<span className="break-all">{repo?.full_name ?? "Repository"}</span>}
+        subtitle={repo?.description ?? undefined}
+        actions={<Button variant="secondary" onClick={sync} loading={syncing}>{!syncing && <RefreshCw className="h-4 w-4" />}Sync from GitHub</Button>}
+      />
 
-      {/* Health card */}
-      {healthScores.length > 0 && (
-        <div className="mb-6">
-          <HealthScoreCard scores={healthScores} />
-        </div>
-      )}
-
-      {/* PR list header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
-          {filterTabs.map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => handleFilterChange(key)}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                stateFilter === key
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <button onClick={handleSync} disabled={syncing} className="btn-secondary">
-          {syncing ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <RefreshCw className="w-4 h-4" />
-          )}
-          Sync from GitHub
-        </button>
-      </div>
-
-      {/* PR list */}
-      {prs.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          <GitPullRequest className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p>No pull requests found.</p>
-          <p className="text-sm mt-1">Click &quot;Sync from GitHub&quot; to import existing PRs.</p>
-        </div>
+      {error ? (
+        <Card><ErrorState message={error} onRetry={load} /></Card>
       ) : (
-        <div className="space-y-3">
-          {prs.map((pr) => (
-            <PRCard key={pr.id} pr={pr} repoId={id} />
-          ))}
-        </div>
+        <>
+          {health.length > 0 && <div className="mb-6"><HealthScoreCard scores={health} /></div>}
+
+          <Tabs
+            label="Filter by pull request state"
+            value={filter}
+            onChange={changeFilter}
+            className="mb-4"
+            items={[{ key: "all", label: "All" }, { key: "open", label: "Open" }, { key: "merged", label: "Merged" }, { key: "closed", label: "Closed" }]}
+          />
+          <Card className="overflow-hidden">
+            {prs === null ? <PRTableSkeleton /> : prs.length === 0 ? (
+              <EmptyState icon={<GitPullRequest className="h-6 w-6" />} title="No pull requests found" description='Click "Sync from GitHub" to import existing pull requests.' />
+            ) : (
+              <PRTable rows={prs.map((pr) => ({ pr, repoId: id, repoName: repo?.full_name ?? "" }))} />
+            )}
+          </Card>
+        </>
       )}
     </div>
   );

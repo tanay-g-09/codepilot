@@ -35,7 +35,7 @@ export function RiskGauge({ score, size = "md" }: RiskGaugeProps) {
             cy={viewBox / 2}
             r={radius}
             fill="none"
-            stroke="#e5e7eb"
+            stroke="rgb(var(--line))"
             strokeWidth={stroke}
             strokeDasharray={`${arcLength} ${circumference - arcLength}`}
             strokeLinecap="round"
@@ -47,10 +47,9 @@ export function RiskGauge({ score, size = "md" }: RiskGaugeProps) {
             r={radius}
             fill="none"
             className={cn(
-              score >= 75 ? "stroke-red-500" :
-              score >= 50 ? "stroke-orange-500" :
-              score >= 25 ? "stroke-yellow-400" :
-              "stroke-green-500"
+              score >= 50 ? "stroke-danger" :
+              score >= 25 ? "stroke-warn" :
+              "stroke-success"
             )}
             strokeWidth={stroke}
             strokeDasharray={`${filled} ${gap} ${circumference - arcLength}`}
@@ -63,7 +62,7 @@ export function RiskGauge({ score, size = "md" }: RiskGaugeProps) {
           <span className={cn("font-bold leading-none", textSize, riskColor(score))}>
             {score}
           </span>
-          <span className={cn("text-gray-400 font-medium mt-0.5", labelSize)}>/ 100</span>
+          <span className={cn("text-muted font-medium mt-0.5", labelSize)}>/ 100</span>
         </div>
       </div>
       <span className={cn("font-semibold text-sm", riskColor(score))}>

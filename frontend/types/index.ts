@@ -17,6 +17,7 @@ export interface Repository {
   language: string | null;
   is_private: boolean;
   webhook_active: boolean;
+  last_synced_at: string | null;
 }
 
 export interface PullRequest {
@@ -95,3 +96,50 @@ export interface TokenResponse {
   refresh_token: string;
   token_type: string;
 }
+
+// ── Pull-request list / diff shapes (GET /repos/{id}/prs, /prs/{n}/diff) ───────
+
+export interface LatestAnalysisSummary {
+  id: string;
+  status: "pending" | "running" | "completed" | "failed";
+  risk_score: number | null;
+  ai_risk_level: string | null;
+  analyzed_at: string | null;
+  /** critical+error → blocking, warning → warning, info → suggestion */
+  finding_counts: { blocking: number; warning: number; suggestion: number };
+}
+
+export interface PullRequestResponse {
+  id: string;
+  github_pr_number: number;
+  title: string;
+  author_login: string;
+  state: "open" | "closed" | "merged";
+  base_branch: string;
+  head_branch: string;
+  additions: number;
+  deletions: number;
+  changed_files: number;
+  github_url: string;
+  pr_created_at: string;
+  pr_merged_at: string | null;
+  latest_analysis: LatestAnalysisSummary | null;
+}
+
+export interface DiffLine {
+  type: "added" | "removed" | "context";
+  old_line: number | null;
+  new_line: number | null;
+  content: string;
+}
+export interface DiffHunk { header: string; lines: DiffLine[] }
+export interface DiffFile {
+  path: string;
+  old_path: string | null;
+  status: "added" | "modified" | "deleted" | "renamed";
+  language: string | null;
+  additions: number;
+  deletions: number;
+  hunks: DiffHunk[];
+}
+export interface PRDiff { files: DiffFile[]; truncated: boolean }

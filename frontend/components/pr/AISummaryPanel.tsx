@@ -1,80 +1,54 @@
 "use client";
 
-import { Sparkles, TrendingUp, ShieldAlert, ThumbsUp } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { PRAnalysis } from "@/types";
-import { cn, riskColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { RiskGauge } from "@/components/charts/RiskGauge";
+import { Badge } from "@/components/ui/Badge";
 
-interface AISummaryPanelProps {
-  analysis: PRAnalysis;
-}
+const RISK_TONE: Record<string, string> = {
+  low: "border-success/30 bg-success-soft text-success",
+  medium: "border-warn/30 bg-warn-soft text-warn",
+  high: "border-danger/30 bg-danger-soft text-danger",
+  critical: "border-danger/30 bg-danger-soft text-danger",
+};
 
-export function AISummaryPanel({ analysis }: AISummaryPanelProps) {
-  const { ai_summary, ai_risk_level, ai_suggestions } = analysis;
+export function AISummaryPanel({ analysis }: { analysis: PRAnalysis }) {
+  const { ai_summary, ai_risk_level, ai_suggestions, risk_score } = analysis;
 
-  const riskLevelColor: Record<string, string> = {
-    low: "text-green-600 bg-green-50 border-green-200",
-    medium: "text-yellow-700 bg-yellow-50 border-yellow-200",
-    high: "text-orange-600 bg-orange-50 border-orange-200",
-    critical: "text-red-600 bg-red-50 border-red-200",
-  };
-
-  if (!ai_summary && !ai_suggestions?.length) {
+  if (!ai_summary && !ai_suggestions?.length && risk_score == null) {
     return (
-      <div className="card p-5 text-center text-gray-400 text-sm">
-        <Sparkles className="w-6 h-6 mx-auto mb-2 opacity-30" />
+      <div className="p-6 text-center text-sm text-muted">
+        <Sparkles className="mx-auto mb-2 h-6 w-6 opacity-40" />
         AI review not available for this PR.
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
+    <div className="space-y-4 p-4">
       <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center">
-          <Sparkles className="w-4 h-4 text-indigo-500" />
-        </div>
-        <h3 className="font-semibold text-gray-900">AI Review</h3>
-        {ai_risk_level && (
-          <span className={cn("badge ml-auto", riskLevelColor[ai_risk_level] ?? "")}>
-            {ai_risk_level.toUpperCase()} RISK
-          </span>
-        )}
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles className="h-4 w-4" /></span>
+        <h3 className="font-sans text-sm font-semibold">AI Summary</h3>
+        {ai_risk_level && <Badge className={cn("ml-auto uppercase", RISK_TONE[ai_risk_level])}>{ai_risk_level} risk</Badge>}
       </div>
 
-      {/* Summary */}
-      {ai_summary && (
-        <div className="card p-4 bg-indigo-50 border-indigo-100">
-          <p className="text-sm text-indigo-900 leading-relaxed">{ai_summary}</p>
-        </div>
-      )}
+      {risk_score != null && <div className="flex justify-center"><RiskGauge score={risk_score} size="sm" /></div>}
 
-      {/* Inline suggestions */}
+      {ai_summary && <p className="rounded-lg bg-primary-soft p-3 text-sm leading-relaxed">{ai_summary}</p>}
+
       {ai_suggestions && ai_suggestions.length > 0 && (
         <div>
-          <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="w-4 h-4 text-gray-400" />
-            <h4 className="text-sm font-semibold text-gray-700">
-              Suggestions ({ai_suggestions.length})
-            </h4>
-          </div>
-          <div className="space-y-2">
+          <h4 className="mb-2 font-sans text-xs font-semibold uppercase tracking-wide text-muted">AI suggestions ({ai_suggestions.length})</h4>
+          <ul className="space-y-2">
             {ai_suggestions.slice(0, 5).map((s, i) => (
-              <div key={i} className="card p-3">
-                <div className="flex items-start gap-2">
-                  <span className="font-mono text-xs text-gray-400 shrink-0 mt-0.5">
-                    {s.file}:{s.line}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-700 mt-1">{s.message}</p>
-                {s.suggestion && (
-                  <p className="text-sm text-indigo-700 mt-1.5 pl-2 border-l-2 border-indigo-200">
-                    {s.suggestion}
-                  </p>
-                )}
-              </div>
+              <li key={i} className="rounded-lg border border-line p-3 text-sm">
+                <span className="font-mono text-xs text-muted">{s.file}:{s.line}</span>
+                <p className="mt-1">{s.message}</p>
+                {s.suggestion && <p className="mt-1.5 border-l-2 border-primary/40 pl-2 text-muted">{s.suggestion}</p>}
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
     </div>
