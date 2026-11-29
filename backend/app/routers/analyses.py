@@ -46,6 +46,7 @@ class AnalysisResponse(BaseModel):
     summary_stats: dict | None
     analyzed_at: str | None
     created_at: str
+    error_message: str | None = None  # why a failed analysis failed (shown to the repo owner only)
     findings: list[FindingResponse] = []
 
 
@@ -142,8 +143,8 @@ async def trigger_manual_analysis(
     await db.refresh(analysis)
 
     # Enqueue task
-    from app.tasks.analysis_tasks import analyze_pr_task
-    analyze_pr_task.delay(
+    from app.tasks.dispatch import enqueue_analysis
+    enqueue_analysis(
         analysis_id=str(analysis.id),
         pr_id=str(pull_request.id),
         repo_full_name=repository.full_name,
@@ -189,6 +190,7 @@ def _analysis_to_response(analysis: PRAnalysis, findings: list[Finding]) -> Anal
         summary_stats=None,
         analyzed_at=analysis.analyzed_at.isoformat() if analysis.analyzed_at else None,
         created_at=analysis.created_at.isoformat(),
+        error_message=(analysis.error_message or None) and analysis.error_message[:300],
         findings=[_finding_to_response(f) for f in findings],
     )
 

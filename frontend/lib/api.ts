@@ -41,6 +41,16 @@ async function request<T>(
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
+  // Signed-in request rejected: the token expired or is invalid. Clear it and go sign in again.
+  if (res.status === 401 && token && typeof window !== "undefined") {
+    try {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+    } catch { /* storage unavailable */ }
+    window.location.replace("/login?expired=1");
+    return new Promise<T>(() => {}); // the page is navigating away; never resolve
+  }
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new APIError(res.status, body.detail ?? body.error ?? res.statusText);

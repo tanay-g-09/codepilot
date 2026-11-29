@@ -27,7 +27,7 @@ Automatically analyzes every GitHub Pull Request using static analysis tools and
 | Task Queue | Celery + Redis |
 | Database | PostgreSQL 15 |
 | AI | Google Gemini (`google-genai` SDK) |
-| Deploy | Vercel (frontend) + Railway (backend) |
+| Deploy | Vercel (frontend) + Render + Neon (free), or Railway |
 | CI/CD | GitHub Actions |
 
 ---
@@ -53,6 +53,12 @@ Further reading: [`docs/LEARNING_ROADMAP.md`](./docs/LEARNING_ROADMAP.md) (what 
 
 ---
 
+## Deploy for free
+
+See **[docs/FREE_DEPLOYMENT.md](./docs/FREE_DEPLOYMENT.md)** — Vercel + Render + Neon, no cost, no worker or Redis needed.
+
+---
+
 ## Environment Variables
 
 ### Backend (`.env`)
@@ -67,6 +73,7 @@ Further reading: [`docs/LEARNING_ROADMAP.md`](./docs/LEARNING_ROADMAP.md) (what 
 | `JWT_SECRET_KEY` | Secret for signing JWTs |
 | `GEMINI_API_KEY` | Google AI Studio API key |
 | `ENCRYPTION_KEY` | 64-char hex string (32 bytes) for encrypting GitHub tokens |
+| `ANALYSIS_MODE` | `celery` (default: worker + Redis) or `inline` (runs inside the API; free hosting) |
 
 ### Frontend (`.env.local`)
 
@@ -112,10 +119,11 @@ pytest tests/ -v --cov=app
 
 ## Deployment
 
-See the full [Deployment Guide](./docs/codepilot-system-design.md#13-deployment-guide) in the system design document.
+**Free (recommended): [docs/FREE_DEPLOYMENT.md](./docs/FREE_DEPLOYMENT.md)**
 
-- **Frontend** → Vercel (connect repo, set env vars, auto-deploys on `main`)
-- **Backend API** → Railway (Docker service, `uvicorn app.main:app`)
-- **Celery Worker** → Railway (same Docker image, different start command)
-- **PostgreSQL** → Railway PostgreSQL plugin
-- **Redis** → Railway Redis plugin
+- **Frontend** → Vercel Hobby (root directory `frontend`)
+- **Backend API** → Render free web service via `render.yaml` (analyses run inside it: `ANALYSIS_MODE=inline`)
+- **PostgreSQL** → Neon free plan
+- No Redis or Celery worker needed in this mode
+
+**Paid/classic setup** (separate worker, `ANALYSIS_MODE=celery`): see the system design document's deployment guide; Railway (API + worker + Postgres + Redis) works but is not free.

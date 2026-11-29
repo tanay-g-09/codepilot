@@ -1,0 +1,40 @@
+# Render Blueprint — deploys the backend API as a FREE web service.
+# Analyses run inside the web process (ANALYSIS_MODE=inline), so no Redis or worker is needed.
+# The database is a free Neon Postgres created separately (see docs/FREE_DEPLOYMENT.md).
+services:
+  - type: web
+    name: codepilot-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Fixed values
+      - key: APP_ENV
+        value: production
+      - key: ANALYSIS_MODE
+        value: inline
+      - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "1440"
+      # You type these in the Render dashboard when you create the Blueprint
+      - key: DATABASE_URL          # the Neon connection string, pasted exactly as Neon shows it
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET # random: python -c "import secrets; print(secrets.token_hex(32))"
+        sync: false
+      - key: JWT_SECRET_KEY        # random, same command
+        sync: false
+      - key: ENCRYPTION_KEY        # random, same command (64 hex characters)
+        sync: false
+      - key: GEMINI_API_KEY        # optional (free key from Google AI Studio); leave empty to skip AI review
+        sync: false
+      - key: APP_URL               # https://<your-service-name>.onrender.com  (no trailing slash)
+        sync: false
+      - key: FRONTEND_URL          # https://<your-project>.vercel.app  (no trailing slash)
+        sync: false

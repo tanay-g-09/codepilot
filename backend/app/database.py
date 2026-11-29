@@ -20,9 +20,10 @@ settings = get_settings()
 engine = create_async_engine(
     settings.database_url,
     echo=settings.sql_echo,            # set SQL_ECHO=true in .env to print every query
-    pool_size=10,
-    max_overflow=20,
-    pool_pre_ping=True,                # reconnect on stale connections
+    pool_size=5,                       # small on purpose: free Postgres plans allow few connections
+    max_overflow=5,
+    pool_pre_ping=True,                # reconnect on stale connections (e.g. a free DB that went to sleep)
+    pool_recycle=300,
 )
 
 # ── Session factory ───────────────────────────────────────────────────────────
