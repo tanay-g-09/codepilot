@@ -105,7 +105,30 @@ async def health_check() -> dict:
 # ── Startup / shutdown ────────────────────────────────────────────────────────
 @app.on_event("startup")
 async def on_startup() -> None:
-    logger.info("CodePilot API starting up", env=settings.app_env)
+    logger.info("CodePilot API starting up", env=settings.app_env, analysis_mode=settings.analysis_mode)
+    if settings.analysis_mode == "inline":
+        await _fail_interrupted_analyses()
+
+
+async def _fail_interrupted_analyses() -> None:
+    """Inline analyses die with the server. Anything still pending/running at startup can never finish."""
+    from sqlalchemy import update
+
+    from app.database import AsyncSessionLocal
+    from app.models.pr_models import PRAnalysis
+
+    try:
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(
+                update(PRAnalysis)
+                .where(PRAnalysis.status.in_(["pending", "running"]))
+                .values(status="failed", error_message="Interrupted by a server restart. Click Re-run Analysis.")
+            )
+            await db.commit()
+            if result.rowcount:
+                logger.warning("Marked interrupted analyses as failed", count=result.rowcount)
+    except Exception as exc:  # noqa: BLE001 — never block startup on this clean-up
+        logger.error("Could not clean up interrupted analyses", error=str(exc))
 
 
 @app.on_event("shutdown")

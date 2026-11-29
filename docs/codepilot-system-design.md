@@ -725,6 +725,8 @@ GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 ```
 
+> **Free alternative:** the project also supports `ANALYSIS_MODE=inline` (analysis runs inside the API, no worker/Redis), which is what `render.yaml` and `docs/FREE_DEPLOYMENT.md` use.
+
 ### Railway deployment
 1. Create two services: `codepilot-api` (web) and `codepilot-worker` (worker)
 2. Both use same Docker image, different start commands

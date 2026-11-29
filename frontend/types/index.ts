@@ -70,6 +70,7 @@ export interface PRAnalysis {
   summary_stats: Record<Severity, number> | null;
   analyzed_at: string | null;
   created_at: string;
+  error_message?: string | null;
   findings: Finding[];
 }
 

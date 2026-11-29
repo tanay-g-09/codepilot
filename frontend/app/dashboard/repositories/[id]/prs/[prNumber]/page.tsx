@@ -187,7 +187,11 @@ export default function PRDetailPage({ params }: { params: Promise<{ id: string;
       {analysis?.status === "failed" && (
         <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           <TriangleAlert className="h-4 w-4 shrink-0" />
-          <span className="flex-1"><strong>Analysis failed.</strong> GitHub may have been unreachable or the worker isn&apos;t running. Check the worker terminal, then try again.</span>
+          <span className="min-w-0 flex-1">
+            <strong>Analysis failed.</strong>{" "}
+            {analysis.error_message ? <span className="break-words">{analysis.error_message}</span> : "GitHub may have been unreachable or the analysis service isn't running."}{" "}
+            Try again in a moment.
+          </span>
           <Button size="sm" variant="secondary" onClick={rerun} loading={triggering}>Retry</Button>
         </div>
       )}

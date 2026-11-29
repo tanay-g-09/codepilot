@@ -7,7 +7,8 @@ const GITHUB_OAUTH_URL = `https://github.com/login/oauth/authorize?client_id=${p
 
 const highlights = ["AI-powered code analysis", "Security & quality checks", "Actionable PR feedback"];
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
+  const { expired } = await searchParams;
   return (
     <main className="min-h-screen bg-bg">
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
@@ -34,9 +35,15 @@ export default function LoginPage() {
               ))}
             </ul>
 
+            {expired && (
+              <p role="status" className="mt-8 max-w-md rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
+                Your session expired. Please sign in again.
+              </p>
+            )}
+
             <a
               href={GITHUB_OAUTH_URL}
-              className="mt-10 inline-flex h-12 items-center gap-3 rounded-lg bg-primary px-8 text-[15px] font-semibold text-primary-fg shadow-card transition-colors hover:bg-primary-hover"
+              className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-primary px-8 text-[15px] font-semibold text-primary-fg shadow-card transition-colors hover:bg-primary-hover"
             >
               <Github className="h-5 w-5" aria-hidden />
               Sign in with GitHub

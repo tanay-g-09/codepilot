@@ -152,9 +152,9 @@ async def github_webhook(
     access_token = decrypt_token(owner.access_token_encrypted)
 
     # Import here to avoid circular imports at module load time
-    from app.tasks.analysis_tasks import analyze_pr_task
+    from app.tasks.dispatch import enqueue_analysis
 
-    analyze_pr_task.delay(
+    enqueue_analysis(
         analysis_id=str(analysis.id),
         pr_id=str(pull_request.id),
         repo_full_name=repository.full_name,

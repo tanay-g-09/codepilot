@@ -5,6 +5,7 @@ Uses Pydantic Settings for validation and type safety.
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -48,9 +49,37 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     sql_echo: bool = False  # print every SQL query (very noisy; only for debugging)
 
+    # ── How analyses run ──────────────────────────────────────────────────────
+    # "celery": separate worker + Redis (default).  "inline": inside the web server (no Redis/worker).
+    analysis_mode: str = "celery"
+
     # ── Celery ────────────────────────────────────────────────────────────────
     celery_broker_url: str = "redis://localhost:6379/0"
     celery_result_backend: str = "redis://localhost:6379/1"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, url: str) -> str:
+        """Accept the URL exactly as Neon/Railway/Render/Supabase print it.
+
+        Providers give `postgresql://…?sslmode=require&channel_binding=require`, but this app uses the
+        asyncpg driver, which needs `postgresql+asyncpg://` and spells the option `ssl=require`.
+        """
+        from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+        url = url.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                url = "postgresql+asyncpg://" + url[len(prefix):]
+        parts = urlsplit(url)
+        query = []
+        for key, value in parse_qsl(parts.query, keep_blank_values=True):
+            if key == "sslmode":
+                key = "ssl"
+            if key in ("channel_binding", "options"):  # not understood by asyncpg
+                continue
+            query.append((key, value))
+        return urlunsplit(parts._replace(query=urlencode(query)))
 
     @property
     def is_production(self) -> bool:

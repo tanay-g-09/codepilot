@@ -371,7 +371,10 @@ Learn: https://docs.github.com/en/apps/creating-github-apps/about-creating-githu
 3. Set environment variables in the Vercel dashboard
 4. Vercel auto-deploys on every push to main
 
-### Backend → Railway (free trial, then ~$5/month)
+### Backend → free: Render + Neon (see `docs/FREE_DEPLOYMENT.md`)
+The project includes a `render.yaml` and an inline analysis mode, so you do not need a worker or Redis. The Railway steps below also work but are not free.
+
+#### Alternative: Railway (free trial, then ~$5/month)
 1. Go to https://railway.app → New Project → Deploy from GitHub
 2. Create two services from the same repo: API and Worker
 3. Add PostgreSQL and Redis plugins from the Railway dashboard
