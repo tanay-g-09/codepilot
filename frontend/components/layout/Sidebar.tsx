@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ChevronsRight, GitBranch, GitPullRequest, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { BarChart3, GitBranch, GitPullRequest, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 
@@ -23,8 +23,9 @@ export function activeNav(pathname: string): string {
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-1.5 font-mono text-[17px] font-bold tracking-tight", className)}>
-      <ChevronsRight className="h-5 w-5" strokeWidth={2.75} aria-hidden />
+    <span className={cn("flex items-center gap-2.5 font-mono text-[17px] font-bold tracking-tight", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
       CodePilot AI
     </span>
   );
