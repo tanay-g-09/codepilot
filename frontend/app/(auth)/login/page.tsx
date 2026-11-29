@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, CheckCircle2, Github, Lock } from "lucide-react";
 import { Logo } from "@/components/layout/Sidebar";
+import { Footer } from "@/components/layout/Footer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 // Unchanged: the existing GitHub OAuth flow.
@@ -53,6 +54,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
           <HeroIllustration />
         </div>
+
+        <Footer />
       </div>
     </main>
   );

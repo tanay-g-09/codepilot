@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import { Sidebar, Logo } from "@/components/layout/Sidebar";
+import { Footer } from "@/components/layout/Footer";
 import { IconButton } from "@/components/ui/Button";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -52,7 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <IconButton label="Open menu" onClick={() => setDrawer(true)} className="text-sidebar-active hover:bg-white/10 hover:text-sidebar-active"><Menu className="h-5 w-5" /></IconButton>
           <Logo className="text-base" />
         </div>
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex flex-1 flex-col overflow-y-auto"><div className="flex-1">{children}</div><Footer /></main>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { authApi } from "@/lib/api";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Footer } from "@/components/layout/Footer";
 
 function CallbackContent() {
   const router = useRouter();
@@ -44,23 +45,29 @@ function CallbackContent() {
 
   if (error) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-bg px-4">
+      <main className="flex min-h-screen flex-col bg-bg">
+        <div className="flex flex-1 items-center justify-center px-4">
         <Card role="alert" className="w-full max-w-sm p-8 text-center">
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-danger" />
           <h2 className="mb-2 text-base font-semibold">Authentication failed</h2>
           <p className="mb-5 text-sm text-muted">{error}</p>
           <a href="/login"><Button className="w-full">Try again</Button></a>
         </Card>
+        </div>
+        <Footer />
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg">
-      <div className="text-center">
-        <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted">Signing you in via GitHub…</p>
+    <main className="flex min-h-screen flex-col bg-bg">
+      <div className="flex flex-1 items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted">Signing you in via GitHub…</p>
+        </div>
       </div>
+      <Footer />
     </main>
   );
 }
@@ -70,8 +77,9 @@ export default function GitHubCallbackPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center bg-bg">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <main className="flex min-h-screen flex-col bg-bg">
+          <div className="flex flex-1 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+          <Footer />
         </main>
       }
     >
